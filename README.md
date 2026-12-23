@@ -28,7 +28,7 @@ with.
 - **The surface from below** (with WaterShader): the sky and sun through the rippling window overhead, the water mirrored
   outside it.
 - **The camera passes through the surface**: orbit low from above and it goes under instead of pushing in at you;
-  orbit up from below and it comes out. Under water it sits low behind you.
+  orbit up from below and it comes out. Your orbit and zoom carry on through diving and coming up.
 - **Sound**: an underwater ambience loop; the game's sea and waterfall sounds go quiet and the rest is muffled. Splashes
   going in and coming out (three recordings, never the same twice running), and a small high one as the camera crosses
   the surface.
@@ -49,7 +49,6 @@ Everything applies as you change it.
 - **Swimming** (on foot): dive angle and speed, how long to hold W to come up.
 - **Smoothing**: dragon glide, animation blend, camera glide speed, wave riding fade in and out, levelling out on
   surfacing. 0 on the glide or blend brings back the game's snap.
-- **Camera**: distance and height under water, height on a diving dragon.
 - **Sound**: ambience and splash volume.
 - **Surface**: ride the waves.
 

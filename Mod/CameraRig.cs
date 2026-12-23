@@ -7,23 +7,21 @@ namespace SoDMods.Diving;
 /// <summary>
 /// The game's camera (CaAvatarCam) around diving:
 /// <list type="bullet">
-/// <item>Under water it sits low behind the swimmer (3° up, 5 m back) and aims at their body (0.3 m up), not 1.8 m
-/// over their head (the aim point the game sets from the character's height, shared with walking, eased between the two).</item>
+/// <item>Under water it aims at the swimmer's body (0.3 m up), not 1.8 m over their head (the aim point the game sets
+/// from the character's height, shared with walking, eased between the two). Your orbit and zoom stay as they were.</item>
 /// <item>Going under or coming up, it glides from where it was to where the game wants it (the game's camera
-/// follows its target instantly, and holds itself under the surface with a hard clamp).</item>
-/// <item>Under water, its ceiling follows the waves: always 0.45 m under the moving surface (a fixed depth put it
-/// inside the waves, where neither the surface nor the murk shows). Orbiting it up lifts that ceiling away, so it
-/// comes up through the surface.</item>
+/// follows its target instantly).</item>
+/// <item>It stays wherever your orbit and zoom put it, above the water or below: the game's hard clamp holding the
+/// underwater camera under the surface is off, and a diving dragon's camera keeps the orbit and zoom it had (with
+/// "Camera through the surface" off, both are held just under the waves instead).</item>
 /// <item>Above water, the water's trigger isn't a wall: orbit low and the camera goes under (real colliders, the
 /// seabed included, still are).</item>
 /// </list>
 /// </summary>
 internal static class CameraRig
 {
-    private static float UnderElevation => Settings.CameraHeight.Value;
-    private static float UnderDistance => Settings.CameraDistance.Value;
-    private const float UnderFocus = 0.2f, UnderAim = 0.3f;
-    private const float CeilingMargin = 0.45f, LiftFrom = 5f, LiftOver = 12f;
+    private const float UnderAim = 0.3f;
+    private const float CeilingMargin = 0.45f;
     private static float GlideRate => Settings.CameraGlide.Value;
     private static float GlideGrowth => 2.5f * Settings.CameraGlide.Value;
     private const float AimRate = 4f;
@@ -34,14 +32,7 @@ internal static class CameraRig
         AccessTools.FieldRefAccess<CaAvatarCam, CaAvatarCam.CameraLayer>("mCurLayer");
     private static readonly AccessTools.FieldRef<CaAvatarCam, Vector3> LookAt =
         AccessTools.FieldRefAccess<CaAvatarCam, Vector3>("mDampLookAt");
-    private static readonly AccessTools.FieldRef<AvAvatarController, AvAvatarStateData[]> ModifiedStates =
-        AccessTools.FieldRefAccess<AvAvatarController, AvAvatarStateData[]>("mModifiedStateData");
 
-    // the underwater camera parameters we changed, and the game's
-    private static AvAvatarController tuned;
-    private static Vector3 tunedPolar;
-    private static Vector3 gamePolar = new(0, 30, -5);
-    private static float gameFocus = 1;
     // aim point easing
     private static float normalAim = -1;
     private static bool aiming;
@@ -54,6 +45,11 @@ internal static class CameraRig
     private static Vector3 glideOffset, glideVelocity, lastTarget;
     private const float TeleportDistance = 8f;
     private static Quaternion glideTurn = Quaternion.identity;
+    // the orbit and zoom in use (the current camera layer's), carried across the game's switches
+    private static int lastLayer = -1;
+    private static Vector3 lastOffset;
+    private static bool haveOffset;
+    private static bool IsOwnLayer(int l) => l == (int)CaAvatarCam.CameraLayer.LAYER_AVATAR || l == (int)CaAvatarCam.CameraLayer.LAYER_FLYING;
     private static AvAvatarSubState lastSub;
     private static bool lastDragon;
 
@@ -73,11 +69,14 @@ internal static class CameraRig
             GameObject player = AvAvatar.pObject;
             AvAvatarController c = player != null ? player.GetComponent<AvAvatarController>() : null;
             if (c == null) return;
-            if (c != tuned || tunedPolar != new Vector3(0, UnderElevation, -UnderDistance)) Tune(c);   // (or settings changed)
             CaAvatarCam.CamInterpData[] layers = Layers(__instance);
             int l = (int)Layer(__instance);
             if (layers == null || l < 0 || l >= layers.Length) return;
             ref CaAvatarCam.CamInterpData d = ref layers[l];
+            // The game keeps one orbit and zoom for flying and another for everything else, and switches between
+            // them on taking off, landing, diving and coming up (taking off even overwrites the flying one): the
+            // one you were using carries on instead.
+            if (l != lastLayer && haveOffset && IsOwnLayer(l) && IsOwnLayer(lastLayer)) d.offset = lastOffset;
             bool diving = Dive.Diving(c);
             DragonCamera(layers, l, DragonDive.Diving(c));
 
@@ -91,15 +90,14 @@ internal static class CameraRig
                 d.lookAtHeight = next;
             }
 
-            // the ceiling: just under the waves, lifting away as the camera is orbited up
+            // The game holds the underwater camera under the surface: off, so it stays wherever your orbit and zoom
+            // put it, above the water or below (with the setting off: just under the waves).
             if (diving)
             {
                 Vector3 p = __instance.transform.position;
-                float wave = Sea.Height(p.x, p.z);
-                float lift = 0;
-                if (Settings.CameraThroughSurface.Value)
-                    lift = Mathf.Clamp01((d.offset.y - UnderElevation - LiftFrom) / LiftOver);
-                Dive.Zone._CameraDistanceFromSurface = Mathf.Max(0.1f, CeilingMargin - wave) - lift * lift * 30f;
+                Dive.Zone._CameraDistanceFromSurface = Settings.CameraThroughSurface.Value
+                    ? -100000f
+                    : Mathf.Max(0.1f, CeilingMargin - Sea.Height(p.x, p.z));
             }
         }
         catch (Exception e)
@@ -127,20 +125,12 @@ internal static class CameraRig
         }
         lastSub = sub;
         lastDragon = dragon;
-        // On a diving dragon the game's flying camera knows nothing of water: held under the waves, as the
-        // swimmer's is (orbiting it up lifts it out).
-        if (dragon)
+        // On a diving dragon the game's flying camera knows nothing of water: it stays where your orbit and zoom put
+        // it; with the setting off, held under the waves, as the swimmer's is.
+        if (dragon && !Settings.CameraThroughSurface.Value)
         {
-            CaAvatarCam.CamInterpData[] layers = Layers(__instance);
-            int l = (int)Layer(__instance);
-            float lift = 0;
-            if (Settings.CameraThroughSurface.Value && layers != null && l >= 0 && l < layers.Length)
-            {
-                // orbited up from where it started under water (it no longer follows the dragon's pitch there)
-                lift = Mathf.Clamp01((Mathf.DeltaAngle(DragonElevation, layers[l].offset.y) - LiftFrom) / LiftOver);
-            }
             Vector3 p = t.position;
-            float ceiling = DragonDive.Top + Sea.Height(p.x, p.z) - CeilingMargin + lift * lift * 30f;
+            float ceiling = DragonDive.Top + Sea.Height(p.x, p.z) - CeilingMargin;
             if (p.y > ceiling)
             {
                 // moved down, and turned to look at the dragon again (the game aimed it from where it was)
@@ -172,6 +162,16 @@ internal static class CameraRig
         }
         if (glideStart < 0) lastTarget = t.position;
         glideFresh = false;
+        {
+            CaAvatarCam.CamInterpData[] layers = Layers(__instance);
+            int l = (int)Layer(__instance);
+            if (layers != null && l >= 0 && l < layers.Length)
+            {
+                lastLayer = l;
+                lastOffset = layers[l].offset;
+                haveOffset = true;
+            }
+        }
         Vector3 shownAt = t.position;
         if (haveGlide && Time.deltaTime > 0) glideVelocity = (shownAt - glidePos) / Time.deltaTime;
         glidePos = shownAt;
@@ -179,14 +179,12 @@ internal static class CameraRig
         haveGlide = true;
     }
 
-    private static float DragonElevation => Settings.DragonCameraHeight.Value;
     private static Transform pitchBone;   // the flying camera's, set aside while the dragon dives
     private static int pitchLayer = -1;
 
     /// <summary>
     /// A diving dragon's camera: the flying camera pulls its elevation towards the dragon's pitch all the time, which
-    /// also pulls back any orbit; under water it stays where you put it (starting low behind the dragon), as the
-    /// swimmer's camera does, so orbiting up can take it out of the water.
+    /// also pulls back any orbit; under water it stays where you put it, as the swimmer's camera does.
     /// </summary>
     private static void DragonCamera(CaAvatarCam.CamInterpData[] layers, int l, bool dragon)
     {
@@ -194,7 +192,6 @@ internal static class CameraRig
         {
             pitchLayer = l;
             pitchBone = layers[l].pitchBone;   // (none if the flight started under water)
-            layers[l].offset.y = DragonElevation;
         }
         if (dragon && pitchLayer == l) layers[l].pitchBone = null;   // (the game may set it again mid-dive)
         else if (!dragon && pitchLayer >= 0)
@@ -232,45 +229,9 @@ internal static class CameraRig
         return false;
     }
 
-    /// <summary>The underwater camera: low behind the swimmer.</summary>
-    private static void Tune(AvAvatarController c)
-    {
-        Untune();
-        tuned = c;
-        foreach (AvAvatarStateData s in States(c))
-        {
-            if (s._State != AvAvatarSubState.UWSWIMMING) continue;
-            AvAvatarCamParams p = s._AvatarCameraParams;
-            // (an earlier build may have tuned it already: then keep the game's known defaults)
-            if (p._FocusHeight != UnderFocus) { gamePolar = p._Polar; gameFocus = p._FocusHeight; }
-            p._Polar = tunedPolar = new Vector3(0, UnderElevation, -UnderDistance);
-            p._FocusHeight = UnderFocus;
-        }
-    }
-
-    private static void Untune()
-    {
-        if (tuned != null)
-            foreach (AvAvatarStateData s in States(tuned))
-                if (s._State == AvAvatarSubState.UWSWIMMING)
-                {
-                    s._AvatarCameraParams._Polar = gamePolar;
-                    s._AvatarCameraParams._FocusHeight = gameFocus;
-                }
-        tuned = null;
-    }
-
-    private static System.Collections.Generic.IEnumerable<AvAvatarStateData> States(AvAvatarController c)
-    {
-        if (c._StateData != null) foreach (AvAvatarStateData s in c._StateData) if (s?._AvatarCameraParams != null) yield return s;
-        AvAvatarStateData[] modified = ModifiedStates(c);
-        if (modified != null) foreach (AvAvatarStateData s in modified) if (s?._AvatarCameraParams != null) yield return s;
-    }
-
     /// <summary>Undo: the game's camera parameters and aim point back.</summary>
     internal static void Restore()
     {
-        Untune();
         if (pitchLayer >= 0 && AvAvatar.pAvatarCam != null)
         {
             CaAvatarCam cam = AvAvatar.pAvatarCam.GetComponent<CaAvatarCam>();
@@ -289,5 +250,7 @@ internal static class CameraRig
         normalAim = -1;
         glideStart = -1;
         haveGlide = false;
+        haveOffset = false;
+        lastLayer = -1;
     }
 }

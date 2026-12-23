@@ -12,7 +12,6 @@ internal static class Settings
         BoostAccel, WaterDrag, LandingGlide, BurstSpeed, BurstAngle, TakeOffGrace;
     internal static ConfigEntry<float> SwimDiveAngle, SwimDiveSpeed, SurfaceHold;
     internal static ConfigEntry<float> DragonGlide, AnimationBlend, CameraGlide, WavesIn, WavesOut, LevelOut;
-    internal static ConfigEntry<float> CameraDistance, CameraHeight, DragonCameraHeight;
     internal static ConfigEntry<float> AmbienceVolume, SplashVolume;
 
     private static ConfigEntry<float> Slider(ConfigFile cfg, string section, string name, float value, float min,
@@ -83,13 +82,6 @@ internal static class Settings
             "How long riding the waves takes to die away when you leave the surface (seconds)");
         LevelOut = Slider(cfg, T, "Level out on surfacing", 0.5f, 0f, 3f,
             "Coming up on foot, how long your body takes to turn upright (seconds)");
-
-        CameraDistance = Slider(cfg, C, "Distance under water", 5f, 2f, 15f,
-            "How far behind you the camera follows while you swim under water (metres)");
-        CameraHeight = Slider(cfg, C, "Height under water", 3f, -20f, 40f,
-            "The camera's angle above you while you swim under water (degrees)");
-        DragonCameraHeight = Slider(cfg, C, "Height on a diving dragon", 8f, -20f, 40f,
-            "The camera's angle above your dragon while it's under water (degrees)");
 
         AmbienceVolume = Slider(cfg, A, "Ambience volume", 0.8f, 0f, 1f,
             "How loud the sound of the sea around you is under water (part of your sound-effects volume)");
