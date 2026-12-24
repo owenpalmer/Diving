@@ -29,15 +29,16 @@ internal static class Ambience
     internal static void Tick()
     {
         bool under = Murk.Under && Settings.Sounds.Value;
+        bool heard = !SnChannel.pTurnOffSoundGroup;   // the game's sound-effects switch (the volume slider is apart)
         if (under && loop == null && loading == null && !failed) Load();
         if (loading != null && loading.isDone) Loaded();
 
         level = Mathf.MoveTowards(level, under ? 1 : 0, FadeRate * Time.unscaledDeltaTime);
         if (loop != null)
         {
-            loop.volume = Volume * level * SnChannel.pSoundGroupVolume;
-            if (level > 0 && !loop.isPlaying) loop.Play();
-            else if (level <= 0 && loop.isPlaying) loop.Pause();
+            loop.volume = heard ? Volume * level * SnChannel.pSoundGroupVolume : 0;
+            if (level > 0 && heard && !loop.isPlaying) loop.Play();
+            else if ((level <= 0 || !heard) && loop.isPlaying) loop.Pause();
         }
 
         if (under)

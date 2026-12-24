@@ -7,7 +7,8 @@ namespace SoDMods.Diving
 {
     /// <summary>
     /// Splashing into the water: one of three recorded splashes (embedded in the DLL), never the same twice in a row,
-    /// played through the game's own sound-effects pool (so its volume setting applies).
+    /// played through the game's own sound-effects pool (so its volume setting applies). Nothing with the game's sound
+    /// effects switched off.
     /// </summary>
     internal static class Splash
     {
@@ -25,7 +26,7 @@ namespace SoDMods.Diving
         {
             try
             {
-                if (!Settings.Sounds.Value) return;
+                if (!Settings.Sounds.Value || SnChannel.pTurnOffSoundGroup) return;   // sound effects off in the game's settings
                 if (clips == null) Load();
                 if (clips.Length == 0) return;
                 if (small == null)
@@ -60,6 +61,7 @@ namespace SoDMods.Diving
         {
             try
             {
+                if (SnChannel.pTurnOffSoundGroup) return;   // the pool is off too, but don't count on it
                 if (clips == null) Load();
                 if (clips.Length == 0) return;
                 int i = UnityEngine.Random.Range(0, clips.Length);

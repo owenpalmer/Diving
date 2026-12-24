@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace SoDMods.Diving;
@@ -24,6 +25,8 @@ internal static class Murk
     private static CameraClearFlags clear;
     private static Camera nearCamera;
     private static float gameNear = -1;
+    private static readonly List<Renderer> weather = new();
+    private static readonly string[] WeatherWords = { "snow", "rain" };
 
     internal static void BeforeRender(Camera cam)
     {
@@ -65,6 +68,25 @@ internal static class Murk
         density = RenderSettings.fogDensity;
         clear = cam.clearFlags;
         background = cam.backgroundColor;
+        HideWeather();
+    }
+
+    /// <summary>Snow and rain off (their renderers: the particles carry on, so they're there again on the way up).</summary>
+    private static void HideWeather()
+    {
+        foreach (ParticleSystemRenderer r in Object.FindObjectsOfType<ParticleSystemRenderer>())
+        {
+            if (r == null || !r.enabled) continue;
+            string n = r.gameObject.name.ToLowerInvariant();
+            foreach (string w in WeatherWords)
+                if (n.Contains(w)) { r.enabled = false; weather.Add(r); break; }
+        }
+    }
+
+    private static void ShowWeather()
+    {
+        foreach (Renderer r in weather) if (r != null) r.enabled = true;
+        weather.Clear();
     }
 
     /// <summary>The game's fog and background back.</summary>
@@ -82,6 +104,7 @@ internal static class Murk
             camera.backgroundColor = background;
         }
         camera = null;
+        ShowWeather();
         Material sea = Sea.Material;
         if (sea != null) sea.SetFloat("_Underwater", 0);
     }

@@ -7,7 +7,7 @@ namespace SoDMods.Diving;
 internal static class Settings
 {
     internal static ConfigEntry<bool> Swimming, DragonDiving, CameraThroughSurface, RideWaves, Seabed, Sounds;
-    internal static ConfigEntry<float> Visibility, Murk, PlungeSpeed;
+    internal static ConfigEntry<float> Visibility, Murk, NightDarkness, PlungeSpeed;
     internal static ConfigEntry<float> DragonDiveAngle, DragonDiveSpeed, PlungeAngle, DragonSwimSpeed, BoostSpeed,
         BoostAccel, WaterDrag, LandingGlide, BurstSpeed, BurstAngle, TakeOffGrace;
     internal static ConfigEntry<float> SwimDiveAngle, SwimDiveSpeed, SurfaceHold;
@@ -30,6 +30,8 @@ internal static class Settings
             "How far you can see under water (metres)", new AcceptableValueRange<float>(3f, 60f)));
         Murk = cfg.Bind("Under water", "Murk colour", 0.55f, new ConfigDescription(
             "Colour of the water around you: 0 blue, 1 green", new AcceptableValueRange<float>(0f, 1f)));
+        NightDarkness = cfg.Bind("Under water", "Darker at night", 0.85f, new ConfigDescription(
+            "How much darker the water gets at night (with a day/night mod such as DayNight): 0 as bright as by day, 1 nearly black", new AcceptableValueRange<float>(0f, 1f)));
         Seabed = cfg.Bind("Under water", "Bigger seabed", true,
             "Berk's seabed reaches out to the edge of the sea and drops off into the deep (the game's own is a small flat square that just ends)");
         Sounds = cfg.Bind("Under water", "Underwater sound", true,
@@ -89,10 +91,18 @@ internal static class Settings
             "How loud the splashes are going in and out of the water");
     }
 
-    /// <summary>The murky colour around you under water, darker the deeper you are.</summary>
+    /// <summary>The colour the water goes at full night, as a multiplier (dark, the blue kept most).</summary>
+    private static readonly Color NightTint = new(0.07f, 0.10f, 0.18f);
+
+    /// <summary>
+    /// The murky colour around you under water, darker the deeper you are, and darker at night: DayNight (or any mod
+    /// that sets the shader global <c>_DayNight</c>, 0 day to 1 night) says how dark it is.
+    /// </summary>
     internal static Color MurkColor(float depth)
     {
         Color shallow = Color.Lerp(new Color(0.10f, 0.30f, 0.42f), new Color(0.13f, 0.34f, 0.26f), Murk.Value);
-        return shallow * Mathf.Lerp(0.35f, 1f, Mathf.Exp(-Mathf.Max(depth, 0) / 25f));
+        Color murk = shallow * Mathf.Lerp(0.35f, 1f, Mathf.Exp(-Mathf.Max(depth, 0) / 25f));
+        float night = Mathf.Clamp01(Shader.GetGlobalFloat("_DayNight")) * NightDarkness.Value;
+        return Color.Lerp(murk, murk * NightTint, night);
     }
 }

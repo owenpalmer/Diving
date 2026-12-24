@@ -25,13 +25,17 @@ with.
 
 **Under water.**
 - **Murk**: fog the colour of the sea, switched exactly at the wave surface (no frame of bare seabed while crossing it).
+  Darker at night with a day/night mod ([DayNight](https://github.com/Vision009Crash/DayNight), or any that sets the
+  shader global `_DayNight`, 0 day to 1 night).
+- **No snow or rain under water**: the map's falling snow (Snoggletog Berk's) and rain are hidden while the camera is
+  under, and back as it comes up.
 - **The surface from below** (with WaterShader): the sky and sun through the rippling window overhead, the water mirrored
   outside it.
 - **The camera passes through the surface**: orbit low from above and it goes under instead of pushing in at you;
   orbit up from below and it comes out. Your orbit and zoom carry on through diving and coming up.
 - **Sound**: an underwater ambience loop; the game's sea and waterfall sounds go quiet and the rest is muffled. Splashes
   going in and coming out (three recordings, never the same twice running), and a small high one as the camera crosses
-  the surface.
+  the surface. None of it plays with the game's sound effects switched off.
 - **A bigger seabed**: Berk's sand carries on past the game's square, with dunes, out to a drop-off about 175 m out
   that slopes down over 80 m to a deep floor. Divers aren't sent back to a respawn point below the game's depth limit.
 
@@ -42,7 +46,7 @@ with.
 Everything applies as you change it.
 
 - **Under water**: swimming, dragon diving, camera through the surface, bigger seabed and underwater sound on/off;
-  visibility and murk colour.
+  visibility, murk colour and how much darker the water gets at night.
 - **Dragon**: dive angle and speed (S at the surface), plunge speed and angle, swim speed, boost speed and
   acceleration, water drag, glide on landing, burst-out speed and angle, take-off grace (how long after taking off it
   can touch the water without landing).
