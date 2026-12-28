@@ -1,7 +1,26 @@
 # Diving
 
-Swim under the sea in School of Dragons (SoDOff), on foot or on your dragon, as a BepInEx mod. Made to go with
-[WaterShader](../WaterShader), which draws the sea's underside and the waves to ride.
+Swim under the sea in School of Dragons (SoDOff), on foot or on your dragon, as a BepInEx mod. It works on its own;
+with [WaterShader](https://github.com/owenpalmer/WaterShader) you also ride its waves and see the sky through the
+surface from below (that last part needs a WaterShader newer than 0.1.1).
+
+## Install
+
+You need the SoDOff School of Dragons client on Windows (or Linux with Wine).
+
+1. **BepInEx 5 (x86)**, if you don't have it yet: download `BepInEx_win_x86_5.4.23.x.zip` from
+   [BepInEx's releases](https://github.com/BepInEx/BepInEx/releases) (the **x86** one: the game is 32-bit) and unzip it
+   into the game's folder, the one with `DOMain.exe` in it. Start the game once and close it: BepInEx makes its
+   folders (`BepInEx/plugins`, `BepInEx/config`).
+   On Linux with Wine, also set the `winhttp` DLL override to "native, builtin" (`winecfg` → Libraries), or BepInEx
+   won't load.
+2. Download **`Diving-0.1.0.zip`** from this repository's [Releases](../../releases) and unzip it into the game's
+   folder. It holds one file, `BepInEx/plugins/Diving/Diving.dll`.
+3. Start the game. To check it loaded: `BepInEx/LogOutput.log` has `Loading [Diving 0.1.0]`.
+
+**Uninstall**: delete `BepInEx/plugins/Diving/`. Its settings stay in `BepInEx/config/sodmods.diving.cfg`.
+
+PC only (BepInEx doesn't run on the Android client).
 
 ## What it does
 
@@ -29,7 +48,7 @@ with.
   shader global `_DayNight`, 0 day to 1 night).
 - **No snow or rain under water**: the map's falling snow (Snoggletog Berk's) and rain are hidden while the camera is
   under, and back as it comes up.
-- **The surface from below** (with WaterShader): the sky and sun through the rippling window overhead, the water mirrored
+- **The surface from below** (with a WaterShader newer than 0.1.1): the sky and sun through the rippling window overhead, the water mirrored
   outside it.
 - **The camera passes through the surface**: orbit low from above and it goes under instead of pushing in at you;
   orbit up from below and it comes out. Your orbit and zoom carry on through diving and coming up.
@@ -41,9 +60,10 @@ with.
 
 **At the surface**, swimmers (and their dragons) ride WaterShader's waves.
 
-## Settings (Mods tab)
+## Settings
 
-Everything applies as you change it.
+With [ModSettings](https://github.com/owenpalmer/ModSettings) they're in the Settings window's Mods tab and apply as
+you change them; without it, edit `BepInEx/config/sodmods.diving.cfg` while the game is closed.
 
 - **Under water**: swimming, dragon diving, camera through the surface, bigger seabed and underwater sound on/off;
   visibility, murk colour and how much darker the water gets at night.
@@ -58,8 +78,10 @@ Everything applies as you change it.
 
 ## Building
 
-`dotnet build` (the game, Unity and BepInEx references come from `Directory.Build.props`), or `sod reload Diving` in
-a running dev client, `sod restart` to install. The sounds are embedded in the DLL.
+`dotnet build -c Release -p:GameDir="<game folder>" -p:BepInExDir="<game folder>/BepInEx"` (the folder with
+`DOMain.exe` in it) makes `bin/Release/Diving.dll`. The game, Unity and BepInEx are referenced in place, none of them
+are in this repository; the sounds are embedded in the DLL. In the SoDOff modding workspace: `sod reload Diving` in a
+running dev client, `sod restart` to install.
 
 ## Code
 
