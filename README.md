@@ -2,7 +2,7 @@
 
 Swim under the sea in School of Dragons (SoDOff), on foot or on your dragon, as a BepInEx mod. It works on its own;
 with [WaterShader](https://github.com/owenpalmer/WaterShader) you also ride its waves and see the sky through the
-surface from below (that last part needs a WaterShader newer than 0.1.1).
+surface from below (that last part needs WaterShader 0.2.0 or newer).
 
 ## Install
 
@@ -48,7 +48,7 @@ with.
   shader global `_DayNight`, 0 day to 1 night).
 - **No snow or rain under water**: the map's falling snow (Snoggletog Berk's) and rain are hidden while the camera is
   under, and back as it comes up.
-- **The surface from below** (with a WaterShader newer than 0.1.1): the sky and sun through the rippling window overhead, the water mirrored
+- **The surface from below** (with WaterShader 0.2.0 or newer): the sky and sun through the rippling window overhead, the water mirrored
   outside it.
 - **The camera passes through the surface**: orbit low from above and it goes under instead of pushing in at you;
   orbit up from below and it comes out. Your orbit and zoom carry on through diving and coming up.
